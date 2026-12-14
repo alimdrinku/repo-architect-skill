@@ -1,0 +1,19 @@
+{
+  "name": "repo-architect-skill",
+  "version": "1.0.0",
+  "description": "Senior Software Architect skill that analyzes any GitHub repository URL or local codebase for system architecture, folder structure, security risks, documentation gaps, verified setup steps, and contributor onboarding.",
+  "author": {
+    "name": "Repo Architect Maintainers"
+  },
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "code-review",
+    "github",
+    "security-audit",
+    "onboarding",
+    "documentation",
+    "senior-architect"
+  ],
+  "skills": "./skills"
+}

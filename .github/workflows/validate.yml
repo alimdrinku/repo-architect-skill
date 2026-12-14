@@ -1,0 +1,59 @@
+name: Validate Skill & Scripts
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Plugin, Python Script & Docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate plugin.json & SKILL.md frontmatter
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+
+          plugin = json.loads(Path(".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+          assert plugin["name"] == "repo-architect-skill"
+          assert plugin["skills"] == "./skills"
+
+          skill_md = Path("skills/repo-analyzer/SKILL.md").read_text(encoding="utf-8")
+          assert skill_md.startswith("---\n"), "SKILL.md must start with YAML frontmatter"
+          assert "name: repo-analyzer" in skill_md, "Missing skill name in frontmatter"
+          assert "description:" in skill_md, "Missing description in frontmatter"
+
+          for ref in [
+              "skills/repo-analyzer/references/security-rubric.md",
+              "skills/repo-analyzer/references/report-template.md",
+              "chatgpt/custom-gpt-instructions.md",
+              "README.md",
+              "LICENSE",
+          ]:
+              p = Path(ref)
+              assert p.is_file() and p.stat().st_size > 0, f"Missing or empty required file: {ref}"
+
+          print("All manifest, frontmatter, and file integrity checks passed.")
+          EOF
+
+      - name: Run fetch_repo.py smoke test
+        run: |
+          python3 -m py_compile skills/repo-analyzer/scripts/fetch_repo.py
+          python3 skills/repo-analyzer/scripts/fetch_repo.py . > /tmp/snapshot.md
+          grep -q "# REPOSITORY SNAPSHOT:" /tmp/snapshot.md
+          grep -q "plugin.json" /tmp/snapshot.md
+          echo "fetch_repo.py passed smoke test."
